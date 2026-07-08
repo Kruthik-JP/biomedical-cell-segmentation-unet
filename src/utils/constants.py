@@ -5,7 +5,7 @@ allowed format sets, visual configurations, evaluation names, and error template
 No business logic or mutable global states should exist in this file.
 """
 
-from typing import Final, Tuple
+from typing import Final
 
 # ==========================================
 # 1. Project Information
@@ -19,7 +19,7 @@ PROJECT_DESCRIPTION: Final[str] = (
 # ==========================================
 # 2. Supported Formats and Dataset Names
 # ==========================================
-SUPPORTED_IMAGE_EXTENSIONS: Final[Tuple[str, ...]] = (
+SUPPORTED_IMAGE_EXTENSIONS: Final[tuple[str, ...]] = (
     ".png",
     ".tiff",
     ".tif",
@@ -27,7 +27,7 @@ SUPPORTED_IMAGE_EXTENSIONS: Final[Tuple[str, ...]] = (
     ".jpeg",
     ".bmp",
 )
-SUPPORTED_MASK_EXTENSIONS: Final[Tuple[str, ...]] = (".png", ".tiff", ".tif")
+SUPPORTED_MASK_EXTENSIONS: Final[tuple[str, ...]] = (".png", ".tiff", ".tif")
 DATASET_NAME_DSB2018: Final[str] = "dsb2018"
 
 # ==========================================
@@ -43,7 +43,7 @@ NORM_MAX_VAL: Final[float] = 1.0
 
 # CLAHE preprocessing parameter defaults
 CLAHE_CLIP_LIMIT: Final[float] = 2.0
-CLAHE_TILE_GRID_SIZE: Final[Tuple[int, int]] = (8, 8)
+CLAHE_TILE_GRID_SIZE: Final[tuple[int, int]] = (8, 8)
 
 # ==========================================
 # 4. Model Architectures
@@ -64,7 +64,7 @@ DEFAULT_NUM_WORKERS: Final[int] = 4
 DEFAULT_RANDOM_SEED: Final[int] = 42
 
 # Loss weights for multi-task heads: [Semantic Loss, Boundary Loss, Distance Loss]
-DEFAULT_LOSS_WEIGHTS: Final[Tuple[float, float, float]] = (1.0, 1.0, 0.5)
+DEFAULT_LOSS_WEIGHTS: Final[tuple[float, float, float]] = (1.0, 1.0, 0.5)
 
 # ==========================================
 # 6. Inference and Post-Processing Defaults
@@ -118,9 +118,9 @@ METRIC_MAP_75: Final[str] = "map_at_iou_0.75"
 # ==========================================
 # 11. Visualization Overlay Colors (RGB Formats)
 # ==========================================
-COLOR_SEMANTIC_NUCLEUS_RGB: Final[Tuple[int, int, int]] = (0, 255, 0)  # Green
-COLOR_BOUNDARY_CONTOUR_RGB: Final[Tuple[int, int, int]] = (255, 0, 0)  # Red
-COLOR_OBJECT_CENTER_RGB: Final[Tuple[int, int, int]] = (0, 0, 255)     # Blue
+COLOR_SEMANTIC_NUCLEUS_RGB: Final[tuple[int, int, int]] = (0, 255, 0)  # Green
+COLOR_BOUNDARY_CONTOUR_RGB: Final[tuple[int, int, int]] = (255, 0, 0)  # Red
+COLOR_OBJECT_CENTER_RGB: Final[tuple[int, int, int]] = (0, 0, 255)     # Blue
 
 # ==========================================
 # 12. Standard System Error Messages

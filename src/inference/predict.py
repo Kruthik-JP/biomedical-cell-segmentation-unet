@@ -6,25 +6,24 @@ generates report files and visualizations.
 """
 
 import argparse
+from pathlib import Path
+
 import cv2
 import numpy as np
 import pandas as pd
-from pathlib import Path
-from typing import Dict, List, Any, Optional
 
 # Import project modules
-from src.config.settings import load_settings, AppSettings
-from src.preprocessing.image_loader import load_microscopy_image
+from src.config.settings import AppSettings, load_settings
 from src.inference.predictor import CellPredictor
-from src.postprocessing.watershed import segment_instances_watershed
 from src.morphology.features import extract_morphological_features
+from src.postprocessing.watershed import segment_instances_watershed
+from src.preprocessing.image_loader import load_microscopy_image
+from src.utils.exceptions import InferenceError
+from src.utils.logger import get_logger
 from src.visualization.plots import (
     plot_instances_and_boundaries,
     plot_morphology_overlays,
-    save_csv_summary,
 )
-from src.utils.logger import get_logger
-from src.utils.exceptions import InferenceError
 
 logger = get_logger(__name__)
 
@@ -105,7 +104,7 @@ def process_single_prediction(
         cv2.imwrite(str(output_pred_dir / prob_name), (semantic_prob * 255.0).astype(np.uint8))
         cv2.imwrite(str(output_pred_dir / sem_name), (results["semantic_mask"] * 255).astype(np.uint8))
         cv2.imwrite(str(output_pred_dir / bound_name), (results["boundary_mask"] * 255).astype(np.uint8))
-        
+
         # Colorize distance map for visualization
         dist_scaled = (distance_map * 255.0).astype(np.uint8)
         dist_colorized = cv2.applyColorMap(dist_scaled, cv2.COLORMAP_JET)
@@ -118,10 +117,30 @@ def process_single_prediction(
         # 8. Export CSV measurements
         # Custom save structure to accommodate prefix names
         output_report_dir.mkdir(parents=True, exist_ok=True)
-        df.to_csv(output_report_dir / features_file, index=False)
-        
-        summary_df = pd.DataFrame([summary])
-        summary_df.to_csv(output_report_dir / summary_file, index=False)
+        try:
+            df.to_csv(output_report_dir / features_file, index=False)
+        except PermissionError:
+            import time
+            suffix = int(time.time())
+            fallback_features_file = f"{Path(features_file).stem}_{suffix}.csv"
+            logger.warning(
+                f"Permission denied when writing to {features_file} (likely locked by another process). "
+                f"Saving to fallback location: {fallback_features_file}"
+            )
+            df.to_csv(output_report_dir / fallback_features_file, index=False)
+
+        try:
+            summary_df = pd.DataFrame([summary])
+            summary_df.to_csv(output_report_dir / summary_file, index=False)
+        except PermissionError:
+            import time
+            suffix = int(time.time())
+            fallback_summary_file = f"{Path(summary_file).stem}_{suffix}.csv"
+            logger.warning(
+                f"Permission denied when writing to {summary_file} (likely locked by another process). "
+                f"Saving to fallback location: {fallback_summary_file}"
+            )
+            summary_df.to_csv(output_report_dir / fallback_summary_file, index=False)
 
         # 9. Print formatted summary to console
         print(f"\nImage Name : {image_path.name}")

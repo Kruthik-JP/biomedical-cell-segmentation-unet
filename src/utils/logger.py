@@ -7,19 +7,17 @@ logger initialization for all modules in the project.
 
 import logging
 import logging.handlers
-from pathlib import Path
 from threading import Lock
-from typing import Optional
 
 # Import the configuration loader
-from src.config.settings import load_settings, AppSettings
+from src.config.settings import AppSettings, load_settings
 
 # Thread-safety lock for configuring logging handlers
 _logging_lock = Lock()
 _is_configured = False
 
 
-def setup_logging(settings: Optional[AppSettings] = None) -> None:
+def setup_logging(settings: AppSettings | None = None) -> None:
     """Configures the root logging handler with console and rotating file channels.
 
     Ensures that logging handlers are registered only once in a thread-safe manner.
@@ -40,14 +38,14 @@ def setup_logging(settings: Optional[AppSettings] = None) -> None:
         if settings is None:
             try:
                 settings = load_settings()
-            except Exception as e:
+            except Exception:
                 # If settings fail to load (e.g. project root issues), fall back
                 # to a minimal bootstrap settings instance to avoid failing logging
                 settings = AppSettings()
 
         # Get root logger
         root_logger = logging.getLogger()
-        
+
         # Clear existing handlers to prevent duplicate logs in some environments
         if root_logger.hasHandlers():
             root_logger.handlers.clear()

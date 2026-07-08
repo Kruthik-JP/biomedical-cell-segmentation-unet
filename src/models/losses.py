@@ -4,14 +4,14 @@ Defines numerically stable Dice, Binary Cross Entropy (BCE), combined Dice-BCE,
 and multi-task losses tailored to classification and regression targets.
 """
 
+
 import torch
-import torch.nn as nn
-import torch.nn.functional as F
-from typing import List, Optional
+from torch import nn
+
+from src.utils.exceptions import LossFunctionError
 
 # Import logger and exceptions
 from src.utils.logger import get_logger
-from src.utils.exceptions import LossFunctionError
 
 logger = get_logger(__name__)
 
@@ -62,7 +62,7 @@ class DiceLoss(nn.Module):
         cardinality = torch.sum(probs + targets, dim=-1)
 
         dice = (2.0 * intersection + self.smooth) / (cardinality + self.smooth)
-        
+
         # Minimize (1 - Dice) averaged across batch and channel dimensions
         return 1.0 - dice.mean()
 
@@ -148,7 +148,7 @@ class MultiTaskLoss(nn.Module):
 
     def __init__(
         self,
-        loss_weights: Optional[List[float]] = None,
+        loss_weights: list[float] | None = None,
         dice_weight: float = 0.5,
         bce_weight: float = 0.5,
         smooth: float = 1e-6,
@@ -165,7 +165,7 @@ class MultiTaskLoss(nn.Module):
         """
         super().__init__()
         self.weights = loss_weights if loss_weights is not None else [1.0, 1.0, 0.5]
-        
+
         # Loss definitions for distinct tasks
         self.classification_loss = DiceBCELoss(
             dice_weight=dice_weight, bce_weight=bce_weight, smooth=smooth

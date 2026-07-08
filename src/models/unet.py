@@ -5,14 +5,14 @@ the contracting and expanding paths. Supports Xavier/He weight initialization,
 forward-pass shape validation, and parameter analysis.
 """
 
+
 import torch
-import torch.nn as nn
-from typing import Any, Dict, Optional
+from torch import nn
 
 # Import blocks, logger, and exceptions
-from src.models.blocks import DoubleConv, Down, Up, OutConv
+from src.models.blocks import DoubleConv, Down, OutConv, Up
+from src.utils.exceptions import ImageDimensionError, ModelInitializationError
 from src.utils.logger import get_logger
-from src.utils.exceptions import ModelInitializationError, ImageDimensionError
 
 logger = get_logger(__name__)
 

@@ -5,11 +5,9 @@ and random sample extraction checks using pytest.
 """
 
 import random
-import numpy as np
+
 import pytest
 import torch
-from pathlib import Path
-from typing import Dict, List, Any
 
 # Import configurations, logger, and custom dataset
 from src.config.settings import load_settings
@@ -23,7 +21,7 @@ def test_cell_segmentation_dataset_integrity() -> None:
     """Verifies dataset instantiation, image-mask pairing, shape constraints, and pixel scaling."""
     # 1. Dataset Initialization
     settings = load_settings()
-    
+
     logger.info("Initializing CellSegmentationDataset for integrity verification...")
     try:
         dataset = CellSegmentationDataset(settings=settings, validate_integrity=True)
@@ -52,21 +50,21 @@ def test_cell_segmentation_dataset_integrity() -> None:
     # 2. Sample Validation
     logger.info("Loading first sample from dataset for parameter parsing...")
     first_sample = dataset[0]
-    
+
     for key in ["image", "mask", "image_path", "mask_path"]:
         assert key in first_sample, f"Sample dictionary is missing expected key: {key}"
 
     # 3. Tensor Validation
     image_tensor = first_sample["image"]
     mask_tensor = first_sample["mask"]
-    
+
     assert isinstance(image_tensor, torch.Tensor), "Image object is not a PyTorch Tensor."
     assert isinstance(mask_tensor, torch.Tensor), "Mask object is not a PyTorch Tensor."
 
     # 4. Shape Validation
     assert len(image_tensor.shape) == 3, f"Image tensor must be 3D [C, H, W], got shape {image_tensor.shape}"
     assert len(mask_tensor.shape) == 3, f"Mask tensor must be 3D [C, H, W], got shape {mask_tensor.shape}"
-    
+
     img_h, img_w = image_tensor.shape[1:]
     msk_h, msk_w = mask_tensor.shape[1:]
     assert (img_h == msk_h) and (img_w == msk_w), (
@@ -89,7 +87,7 @@ def test_cell_segmentation_dataset_integrity() -> None:
     # 6. Multiple Sample Test
     num_samples_to_test = min(10, dataset_len)
     logger.info(f"Extracting {num_samples_to_test} random samples to verify shape consistency...")
-    
+
     random_indices = random.sample(range(dataset_len), num_samples_to_test)
     expected_image_shape = image_tensor.shape
     expected_mask_shape = mask_tensor.shape

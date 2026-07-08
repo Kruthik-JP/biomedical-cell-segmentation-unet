@@ -5,23 +5,22 @@ masks into a unified binary mask, and exports a clean dataset with statistical r
 """
 
 import json
-import os
+from pathlib import Path
+from typing import Any
+
 import cv2
 import numpy as np
-from pathlib import Path
 from tqdm import tqdm
-from typing import Dict, List, Tuple, Any, Optional
 
 # Import configurations, logging, and custom exceptions
-from src.config.settings import load_settings, AppSettings
-from src.utils.logger import get_logger
+from src.config.settings import AppSettings, load_settings
 from src.utils.exceptions import (
     BiomedicalAIError,
     DatasetNotFoundError,
-    DatasetValidationError,
-    ImageLoadingError,
     ImageDimensionError,
+    ImageLoadingError,
 )
+from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
@@ -29,7 +28,7 @@ logger = get_logger(__name__)
 class DatasetPreparer:
     """Prepares the raw cell dataset by merging individual mask instances."""
 
-    def __init__(self, settings: Optional[AppSettings] = None):
+    def __init__(self, settings: AppSettings | None = None):
         """Initializes the dataset preparer with directory structures.
 
         Args:
@@ -55,11 +54,11 @@ class DatasetPreparer:
         self.total_samples = 0
         self.processed_samples = 0
         self.skipped_samples = 0
-        self.cell_counts: List[int] = []
-        self.size_distribution: Dict[str, int] = {}
+        self.cell_counts: list[int] = []
+        self.size_distribution: dict[str, int] = {}
         self.total_masks_merged = 0
 
-    def discover_samples(self) -> List[Path]:
+    def discover_samples(self) -> list[Path]:
         """Discovers raw sample folders in the dataset.
 
         Returns:
@@ -80,7 +79,7 @@ class DatasetPreparer:
         logger.info(f"Discovered {self.total_samples} raw sample directories.")
         return samples
 
-    def load_image(self, image_folder: Path) -> Tuple[np.ndarray, Path]:
+    def load_image(self, image_folder: Path) -> tuple[np.ndarray, Path]:
         """Loads the raw microscopy image from the sample's image folder.
 
         Args:
@@ -103,7 +102,7 @@ class DatasetPreparer:
 
         return image, image_path
 
-    def load_masks(self, mask_folder: Path) -> List[Tuple[np.ndarray, Path]]:
+    def load_masks(self, mask_folder: Path) -> list[tuple[np.ndarray, Path]]:
         """Loads all individual instance masks from the sample's mask folder.
 
         Args:
@@ -128,7 +127,7 @@ class DatasetPreparer:
 
         return loaded_masks
 
-    def merge_masks(self, masks: List[np.ndarray]) -> np.ndarray:
+    def merge_masks(self, masks: list[np.ndarray]) -> np.ndarray:
         """Merges a list of individual cell instance masks into one binary mask.
 
         Args:
@@ -153,7 +152,7 @@ class DatasetPreparer:
     def validate_sample(
         self,
         image: np.ndarray,
-        masks: List[Tuple[np.ndarray, Path]],
+        masks: list[tuple[np.ndarray, Path]],
         image_path: Path,
     ) -> bool:
         """Validates that a sample's image and masks dimensions align.
@@ -235,7 +234,7 @@ class DatasetPreparer:
             logger.error(f"Unexpected error while processing sample {sample_path.name}: {str(e)}")
             return False
 
-    def process_dataset(self, samples: List[Path]) -> None:
+    def process_dataset(self, samples: list[Path]) -> None:
         """Iterates through and processes all raw samples with progress bar.
 
         Args:
@@ -260,7 +259,7 @@ class DatasetPreparer:
 
             progress.set_postfix(processed=self.processed_samples, skipped=self.skipped_samples)
 
-    def generate_statistics(self) -> Dict[str, Any]:
+    def generate_statistics(self) -> dict[str, Any]:
         """Compiles final metrics and distribution maps from the run.
 
         Returns:
@@ -286,7 +285,7 @@ class DatasetPreparer:
             "total_masks_merged": self.total_masks_merged,
         }
 
-    def save_statistics(self, stats: Dict[str, Any]) -> None:
+    def save_statistics(self, stats: dict[str, Any]) -> None:
         """Saves generated statistics into JSON format.
 
         Args:
@@ -302,7 +301,7 @@ class DatasetPreparer:
         except Exception as e:
             logger.error(f"Failed to save statistics report at {report_path}: {str(e)}")
 
-    def run(self) -> Dict[str, Any]:
+    def run(self) -> dict[str, Any]:
         """Main execution entry point for the dataset preparation pipeline.
 
         Returns:

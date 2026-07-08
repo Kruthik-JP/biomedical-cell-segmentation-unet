@@ -4,14 +4,15 @@ Implements double convolutions, downsampling, upsampling with dynamic skip-conne
 padding, and 1x1 output projections.
 """
 
+
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
-from typing import Optional
+from torch import nn
+
+from src.utils.exceptions import ModelInitializationError
 
 # Import logger and exceptions
 from src.utils.logger import get_logger
-from src.utils.exceptions import ModelInitializationError
 
 logger = get_logger(__name__)
 
@@ -26,7 +27,7 @@ class DoubleConv(nn.Module):
         self,
         in_channels: int,
         out_channels: int,
-        mid_channels: Optional[int] = None,
+        mid_channels: int | None = None,
         kernel_size: int = 3,
         padding: int = 1,
     ):

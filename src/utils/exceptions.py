@@ -5,8 +5,6 @@ exception chaining, and detailed stack tracing across data preprocessing, traini
 inference, morphological analysis, and deployment phases.
 """
 
-from typing import Optional
-
 
 # ==========================================
 # 1. General Base Exception
@@ -20,7 +18,7 @@ class BiomedicalAIError(Exception):
     """
     default_message = "An error occurred in the Biomedical AI system."
 
-    def __init__(self, message: Optional[str] = None):
+    def __init__(self, message: str | None = None):
         super().__init__(message or self.default_message)
 
 

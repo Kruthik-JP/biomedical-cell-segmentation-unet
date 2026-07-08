@@ -4,29 +4,29 @@ Provides specialized functions to load, validate, format, and decode raw microsc
 images (PNG, TIFF, JPEG) into NumPy arrays using OpenCV.
 """
 
+from pathlib import Path
+
 import cv2
 import numpy as np
-from pathlib import Path
-from typing import Optional, Union
 
 # Import settings, logging, constants, and exceptions
-from src.config.settings import load_settings, AppSettings
-from src.utils.logger import get_logger
+from src.config.settings import AppSettings, load_settings
 from src.utils.constants import SUPPORTED_IMAGE_EXTENSIONS
 from src.utils.exceptions import (
     FileValidationError,
+    ImageDimensionError,
     ImageFormatError,
     ImageLoadingError,
-    ImageDimensionError,
 )
+from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
 
 def load_microscopy_image(
-    file_path: Union[str, Path],
+    file_path: str | Path,
     as_grayscale: bool = True,
-    settings: Optional[AppSettings] = None,
+    settings: AppSettings | None = None,
 ) -> np.ndarray:
     """Loads and validates a raw microscopy image from storage.
 

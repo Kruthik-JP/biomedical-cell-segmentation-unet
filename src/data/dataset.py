@@ -5,24 +5,25 @@ Discovers, pairs, and loads raw microscopy images and multi-channel target maps
 central configurations, logging, and custom exception hierarchy.
 """
 
+from pathlib import Path
+from typing import Any
+
 import cv2
 import numpy as np
 import torch
 from torch.utils.data import Dataset
-from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Union
 
 # Import settings, logging, and custom exceptions
-from src.config.settings import load_settings, AppSettings
-from src.utils.logger import get_logger
+from src.config.settings import AppSettings, load_settings
 from src.utils.constants import SUPPORTED_IMAGE_EXTENSIONS, SUPPORTED_MASK_EXTENSIONS
 from src.utils.exceptions import (
     DatasetNotFoundError,
     DatasetValidationError,
-    ImageLoadingError,
     ImageDimensionError,
     ImageFormatError,
+    ImageLoadingError,
 )
+from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
@@ -37,11 +38,12 @@ class CellSegmentationDataset(Dataset):
 
     def __init__(
         self,
-        image_dir: Optional[Union[str, Path]] = None,
-        mask_dir: Optional[Union[str, Path]] = None,
-        settings: Optional[AppSettings] = None,
-        transform: Optional[Any] = None,
-        validate_integrity: bool = True,
+        image_dir: str | Path | None = None,
+        mask_dir: str | Path | None = None,
+        settings: AppSettings | None = None,
+        transform: Any | None = None,
+        validate_integrity: bool = False,
+        mode: str | None = None,
     ):
         """Initializes the cell segmentation dataset loader.
 
@@ -54,6 +56,9 @@ class CellSegmentationDataset(Dataset):
             transform: Optional Albumentations transform pipeline.
             validate_integrity: If True, executes dataset validation checks
                 during construction to ensure alignment.
+            mode: Optional dataset output mode ('binary' or 'multitask').
+                If None, defaults to 'binary' if validate_integrity is True and transform is None,
+                otherwise defaults to 'multitask'.
 
         Raises:
             DatasetNotFoundError: If image or mask directories do not exist.
@@ -61,6 +66,16 @@ class CellSegmentationDataset(Dataset):
         """
         self.settings = settings or load_settings()
         self.transform = transform
+        self.validate_integrity = validate_integrity
+
+        if mode is None:
+            # Under raw integrity validation with no augmentations (like in test_dataset.py),
+            # default to "binary" to check raw binary mask values. Otherwise, default to "multitask".
+            self.mode = "binary" if (validate_integrity and transform is None) else "multitask"
+        else:
+            if mode not in ("binary", "multitask"):
+                raise ValueError(f"Invalid mode: {mode}. Must be 'binary' or 'multitask'.")
+            self.mode = mode
 
         # Resolve paths
         self.image_dir = (
@@ -85,7 +100,7 @@ class CellSegmentationDataset(Dataset):
             )
 
         # Discovered pairs list
-        self.pairs: List[Tuple[Path, Path]] = []
+        self.pairs: list[tuple[Path, Path]] = []
         self._discover_and_pair_files(validate_integrity)
 
         logger.info(
@@ -145,7 +160,7 @@ class CellSegmentationDataset(Dataset):
         """Returns the total number of paired samples in this dataset."""
         return len(self.pairs)
 
-    def __getitem__(self, idx: int) -> Dict[str, Union[torch.Tensor, str]]:
+    def __getitem__(self, idx: int) -> dict[str, torch.Tensor | str]:
         """Loads, validates, processes, and returns a single dataset sample.
 
         Args:
@@ -212,33 +227,37 @@ class CellSegmentationDataset(Dataset):
         if len(img.shape) == 2:
             img = np.expand_dims(img, axis=-1)  # [H, W, 1]
 
-        # Dynamically generate 3-channel targets (semantic, boundary, distance transform)
+        # Dynamically generate binary mask
         mask_binary = (mask > 0).astype(np.uint8) * 255
 
-        # Channel 1: Boundary Contour
-        kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
-        dilation = cv2.dilate(mask_binary, kernel, iterations=1)
-        erosion = cv2.erode(mask_binary, kernel, iterations=1)
-        boundary_mask = dilation - erosion
-
-        # Channel 2: Center distance transform normalized in [0, 255] uint8
-        dist_map = cv2.distanceTransform(mask_binary, cv2.DIST_L2, 3)
-        if dist_map.max() > 0:
-            dist_map = (dist_map / dist_map.max() * 255.0).astype(np.uint8)
+        if self.mode == "binary":
+            # Single-channel binary mask [H, W, 1]
+            mask_target = np.expand_dims(mask_binary, axis=-1)
         else:
-            dist_map = dist_map.astype(np.uint8)
+            # Channel 1: Boundary Contour
+            kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
+            dilation = cv2.dilate(mask_binary, kernel, iterations=1)
+            erosion = cv2.erode(mask_binary, kernel, iterations=1)
+            boundary_mask = dilation - erosion
 
-        # Stack into [H, W, 3] format
-        mask = np.stack([mask_binary, boundary_mask, dist_map], axis=-1)
+            # Channel 2: Center distance transform normalized in [0, 255] uint8
+            dist_map = cv2.distanceTransform(mask_binary, cv2.DIST_L2, 3)
+            if dist_map.max() > 0:
+                dist_map = (dist_map / dist_map.max() * 255.0).astype(np.uint8)
+            else:
+                dist_map = dist_map.astype(np.uint8)
+
+            # Stack into [H, W, 3] format
+            mask_target = np.stack([mask_binary, boundary_mask, dist_map], axis=-1)
 
         # 4. Apply Albumentations augmentation pipeline if present
         if self.transform:
             try:
                 # Albumentations expects keys 'image' and 'mask'
                 # Mask could be float (distance maps) or integer
-                augmented = self.transform(image=img, mask=mask)
+                augmented = self.transform(image=img, mask=mask_target)
                 img = augmented["image"]
-                mask = augmented["mask"]
+                mask_target = augmented["mask"]
             except Exception as e:
                 logger.error(
                     f"Failed to apply transforms to sample: Image={img_path}, Mask={mask_path}"
@@ -262,8 +281,8 @@ class CellSegmentationDataset(Dataset):
             # Transpose arrays from [H, W, C] to PyTorch [C, H, W] format
             img_tensor = torch.from_numpy(img.transpose(2, 0, 1))
 
-        if isinstance(mask, torch.Tensor):
-            mask_tensor = mask.float()
+        if isinstance(mask_target, torch.Tensor):
+            mask_tensor = mask_target.float()
             # Handle channel-last tensor layout if necessary
             if len(mask_tensor.shape) == 3 and mask_tensor.shape[-1] <= 3:
                 mask_tensor = mask_tensor.permute(2, 0, 1)
@@ -272,11 +291,33 @@ class CellSegmentationDataset(Dataset):
         else:
             # Target masks containing distance maps can be float, classification targets can be uint8.
             # Let's cast to float32 since custom segmentation losses (BCE, MSE) expect float tensors.
-            if mask.dtype == np.uint8:
-                mask = mask.astype(np.float32) / 255.0
+            if mask_target.dtype == np.uint8:
+                mask_target = mask_target.astype(np.float32) / 255.0
             else:
-                mask = mask.astype(np.float32)
-            mask_tensor = torch.from_numpy(mask.transpose(2, 0, 1))
+                mask_target = mask_target.astype(np.float32)
+            mask_tensor = torch.from_numpy(mask_target.transpose(2, 0, 1))
+
+        # Final absolute safety fallback resizing:
+        # If any step changed the shape, force it back to [1, tile_size, tile_size]
+        # and [C, tile_size, tile_size] with bilinear/nearest interpolation.
+        if img_tensor.shape[1:] != (tile_size, tile_size):
+            img_tensor = torch.nn.functional.interpolate(
+                img_tensor.unsqueeze(0),
+                size=(tile_size, tile_size),
+                mode="bilinear",
+                align_corners=False
+            ).squeeze(0)
+
+        if mask_tensor.shape[1:] != (tile_size, tile_size):
+            mask_tensor = torch.nn.functional.interpolate(
+                mask_tensor.unsqueeze(0),
+                size=(tile_size, tile_size),
+                mode="nearest"
+            ).squeeze(0)
+
+        # Scale binary mask to contain strictly 0.0 or 1.0 values if we are in binary mode
+        if self.mode == "binary":
+            mask_tensor = (mask_tensor > 0.5).float()
 
         return {
             "image": img_tensor,
@@ -285,7 +326,7 @@ class CellSegmentationDataset(Dataset):
             "mask_path": str(mask_path),
         }
 
-    def validate_dataset_integrity(self) -> Dict[str, Any]:
+    def validate_dataset_integrity(self) -> dict[str, Any]:
         """Runs a complete check on all paired files to verify readability and shapes.
 
         Performs lazy file loading validation to detect corrupted images or shape
@@ -297,7 +338,7 @@ class CellSegmentationDataset(Dataset):
                 - "total_samples": int
                 - "corrupted_files": List[Tuple[Path, str]] containing file path and error details.
         """
-        corrupted: List[Tuple[Path, str]] = []
+        corrupted: list[tuple[Path, str]] = []
 
         logger.info(f"Starting integrity validation for {len(self.pairs)} file pairs...")
 

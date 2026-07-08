@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # AI-Based Cell Segmentation and Morphological Analysis using U-Net
 
 [![Python Version](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
@@ -218,7 +217,4 @@ Distributed under the MIT License. See [LICENSE](LICENSE) for details.
 
 *   Broad Institute Bioimage Benchmark Collection (BBBC) for the BBBC038 dataset.
 *   U-Net: Convolutional Networks for Biomedical Image Segmentation (Ronneberger et al., 2015).
-=======
-# biomedical-cell-segmentation-unet
-Production-ready biomedical cell segmentation and morphological analysis pipeline using U-Net, PyTorch, OpenCV, Albumentations, and Watershed segmentation with quantitative feature extraction and scientific visualization.
->>>>>>> b1fc116214ab9df8fbd0505e56b15bd1afa97b77
+

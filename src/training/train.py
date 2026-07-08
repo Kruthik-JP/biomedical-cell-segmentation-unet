@@ -7,31 +7,33 @@ plots evaluation curves, and serializes metrics.
 
 import json
 import random
-import torch
-import torch.nn as nn
-from torch.utils.data import DataLoader
+import numpy as np
 from pathlib import Path
-from typing import Dict, List, Tuple, Any, Optional
+from typing import Any
 
 # Import matplotlib to generate individual figures
 import matplotlib
+import torch
+from torch import nn
+from torch.utils.data import DataLoader
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 # Import project modules
-from src.config.settings import load_settings, AppSettings
-from src.data.dataset import CellSegmentationDataset
+from src.config.settings import AppSettings, load_settings
 from src.data.dataloader import create_dataloaders_from_split
+from src.data.dataset import CellSegmentationDataset
+from src.evaluation.metrics import evaluate_predictions
+from src.models.losses import MultiTaskLoss
+from src.models.unet import UNet
 from src.preprocessing.augmentations import (
     get_training_augmentations,
     get_validation_augmentations,
 )
-from src.models.unet import UNet
-from src.models.losses import MultiTaskLoss
 from src.training.trainer import Trainer
-from src.evaluation.metrics import evaluate_predictions
-from src.visualization.plots import plot_training_history
 from src.utils.logger import get_logger
+from src.visualization.plots import plot_training_history
 
 logger = get_logger(__name__)
 
@@ -90,7 +92,7 @@ def set_random_seed(seed: int) -> None:
         seed: The integer seed value.
     """
     random.seed(seed)
-    np_seed = seed
+    np.random.seed(seed)
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
@@ -101,7 +103,7 @@ def set_random_seed(seed: int) -> None:
 
 def create_dataloaders(
     settings: AppSettings,
-) -> Tuple[DataLoader, DataLoader, DataLoader]:
+) -> tuple[DataLoader, DataLoader, DataLoader]:
     """Instantiates the processed dataset and returns train, val, and test loaders.
 
     Args:
@@ -113,7 +115,7 @@ def create_dataloaders(
     logger.info("Loading processed dataset...")
     # Load dataset with training augmentations
     train_transform = get_training_augmentations(settings)
-    
+
     # We load the base dataset first
     dataset = CellSegmentationDataset(
         settings=settings, transform=train_transform, validate_integrity=True
@@ -127,7 +129,7 @@ def create_dataloaders(
     train_loader, val_loader, test_loader = create_dataloaders_from_split(
         dataset=dataset, settings=settings
     )
-    
+
     # Apply validation augmentations to validation and test datasets by modifying the subsets
     val_transform = get_validation_augmentations(settings)
     val_loader.dataset.dataset.transform = val_transform
@@ -209,7 +211,7 @@ def train_model(
     optimizer: torch.optim.Optimizer,
     scheduler: Any,
     settings: AppSettings,
-) -> Dict[str, List[float]]:
+) -> dict[str, list[float]]:
     """Runs the training and validation loops using CustomTrainer.
 
     Args:
@@ -260,7 +262,7 @@ def save_test_metrics(
     device = torch.device("cuda" if torch.cuda.is_available() and settings.system.device == "cuda" else "cpu")
     model.to(device)
 
-    total_metrics: Dict[str, float] = {}
+    total_metrics: dict[str, float] = {}
     count = 0
 
     with torch.no_grad():
@@ -289,7 +291,7 @@ def save_test_metrics(
 
 
 def generate_individual_plots(
-    history: Dict[str, List[float]],
+    history: dict[str, list[float]],
     figures_dir: Path,
 ) -> None:
     """Generates and saves the individual metric plots requested by the user.
@@ -423,7 +425,7 @@ def main() -> None:
     # 10. Generate Figures
     figures_dir = settings.paths.outputs_dir / "figures"
     generate_individual_plots(history, figures_dir)
-    
+
     # Save combined report history plot (saves both PNG and PDF)
     plot_training_history(history, figures_dir / "training_history_report")
 

@@ -4,21 +4,23 @@ Computes shape profiles (area, perimeter, circularity, solidity, eccentricity) f
 individual cell instance, along with dataset-level metrics using scikit-image.
 """
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
 from skimage.measure import regionprops
-from typing import Dict, Any, Tuple
+
+from src.utils.exceptions import MeasurementError, MorphologyError
 
 # Import logger and exceptions
 from src.utils.logger import get_logger
-from src.utils.exceptions import MorphologyError, MeasurementError
 
 logger = get_logger(__name__)
 
 
 def extract_morphological_features(
     instance_mask: np.ndarray,
-) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Extracts physical and shape properties for each cell instance in the mask.
 
     Computes location, area, perimeter, and standard circularity shape indexes for

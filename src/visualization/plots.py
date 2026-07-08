@@ -4,25 +4,27 @@ Generates high-resolution publication-quality figures (PNG/PDF) for training his
 distributions, comparison panels, overlays, and counts, and exports CSV results.
 """
 
-import os
 import matplotlib
+
 # Configure matplotlib to use the non-interactive Agg backend for headless environments
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+from pathlib import Path
+from typing import Any
+
 import cv2
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from pathlib import Path
-from typing import Dict, List, Union, Optional, Any
+
+from src.utils.exceptions import VisualizationError
 
 # Import logger and exceptions
 from src.utils.logger import get_logger
-from src.utils.exceptions import VisualizationError
 
 logger = get_logger(__name__)
 
 
-def _save_dual_format(fig: plt.Figure, base_path: Union[str, Path], dpi: int = 300) -> None:
+def _save_dual_format(fig: plt.Figure, base_path: str | Path, dpi: int = 300) -> None:
     """Helper to save a matplotlib figure in both PNG and PDF formats.
 
     Args:
@@ -32,7 +34,7 @@ def _save_dual_format(fig: plt.Figure, base_path: Union[str, Path], dpi: int = 3
     """
     path = Path(base_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    
+
     # Strip existing extensions to construct clean base
     if path.suffix.lower() in [".png", ".pdf"]:
         base_str = str(path.with_suffix(""))
@@ -54,8 +56,8 @@ def _save_dual_format(fig: plt.Figure, base_path: Union[str, Path], dpi: int = 3
 
 
 def plot_training_history(
-    history: Dict[str, List[float]],
-    save_path: Union[str, Path],
+    history: dict[str, list[float]],
+    save_path: str | Path,
 ) -> None:
     """Plots training/validation loss curves and Dice/IoU metrics over training epochs.
 
@@ -69,7 +71,7 @@ def plot_training_history(
         VisualizationError: If data is invalid or plotting fails.
     """
     logger.info(f"Generating training history curves at: {save_path}")
-    
+
     if not history:
         raise VisualizationError("Cannot plot empty training history.")
 
@@ -95,7 +97,7 @@ def plot_training_history(
         if "val_iou" in history:
             axes[1].plot(epochs, history["val_iou"], label="Validation IoU (Jaccard)", color="darkorchid", linewidth=2.5, linestyle="-.")
             has_metrics = True
-            
+
         if not has_metrics and "learning_rates" in history:
             # Fallback to learning rates if validation metrics are absent
             axes[1].plot(epochs, history["learning_rates"], label="Learning Rate", color="darkorange", linewidth=2.5)
@@ -121,7 +123,7 @@ def plot_training_history(
 
 def plot_morphology_distributions(
     df: pd.DataFrame,
-    save_path: Union[str, Path],
+    save_path: str | Path,
 ) -> None:
     """Generates distribution histograms for cell area and circularity.
 
@@ -170,7 +172,7 @@ def plot_morphology_distributions(
 def plot_cell_count_summary(
     gt_count: int,
     pred_count: int,
-    save_path: Union[str, Path],
+    save_path: str | Path,
 ) -> None:
     """Generates a comparison bar chart between ground truth and predicted cell counts.
 
@@ -219,7 +221,7 @@ def plot_segmentation_comparison(
     image: np.ndarray,
     target_mask: np.ndarray,
     pred_mask: np.ndarray,
-    save_path: Union[str, Path],
+    save_path: str | Path,
 ) -> None:
     """Plots a 1x4 comparison panel: original, ground truth, prediction, and binary overlay.
 
@@ -278,7 +280,7 @@ def plot_segmentation_comparison(
 def plot_instances_and_boundaries(
     image: np.ndarray,
     instance_mask: np.ndarray,
-    save_path: Union[str, Path],
+    save_path: str | Path,
 ) -> None:
     """Generates instance segmentation visualization with colorized labels and boundary lines.
 
@@ -291,7 +293,7 @@ def plot_instances_and_boundaries(
 
     if len(image.shape) == 3 and image.shape[-1] == 1:
         image = image.squeeze(-1)
-    
+
     if image.dtype != np.uint8:
         image = (image * 255.0).astype(np.uint8) if image.max() <= 1.01 else image.astype(np.uint8)
 
@@ -335,7 +337,7 @@ def plot_instances_and_boundaries(
 def plot_morphology_overlays(
     image: np.ndarray,
     df: pd.DataFrame,
-    save_path: Union[str, Path],
+    save_path: str | Path,
 ) -> None:
     """Plots cell centroids and text annotations directly over raw microscopy images.
 
@@ -360,7 +362,7 @@ def plot_morphology_overlays(
 
             # Plot red dot at cell center
             ax.plot(cx, cy, "ro", markersize=3)
-            
+
             # Print label slightly offset
             ax.text(
                 cx + 2,
@@ -384,8 +386,8 @@ def plot_morphology_overlays(
 
 def save_csv_summary(
     df: pd.DataFrame,
-    summary_dict: Dict[str, Any],
-    output_dir: Union[str, Path],
+    summary_dict: dict[str, Any],
+    output_dir: str | Path,
 ) -> None:
     """Exports morphology measurements and dataset-level statistics to CSV files.
 
@@ -422,8 +424,8 @@ def save_csv_summary(
 
 
 def save_training_history_csv(
-    history: Dict[str, List[float]],
-    output_dir: Union[str, Path],
+    history: dict[str, list[float]],
+    output_dir: str | Path,
 ) -> None:
     """Exports training logs history dictionary to a CSV file.
 

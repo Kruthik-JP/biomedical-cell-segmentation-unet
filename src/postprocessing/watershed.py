@@ -5,18 +5,17 @@ and distance map) to separate touching cells, fill holes, remove noise, and extr
 calibrated cell instance labels.
 """
 
-import cv2
+
 import numpy as np
 from scipy import ndimage as ndi
 from skimage.feature import peak_local_max
-from skimage.segmentation import watershed, clear_border
 from skimage.morphology import remove_small_objects
-from typing import Tuple, Optional
+from skimage.segmentation import clear_border, watershed
 
 # Import settings, logging, and exceptions
-from src.config.settings import load_settings, AppSettings
-from src.utils.logger import get_logger
+from src.config.settings import AppSettings, load_settings
 from src.utils.exceptions import WatershedError
+from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
@@ -25,10 +24,10 @@ def segment_instances_watershed(
     semantic_prob: np.ndarray,
     boundary_prob: np.ndarray,
     distance_map: np.ndarray,
-    settings: Optional[AppSettings] = None,
+    settings: AppSettings | None = None,
     clear_border_cells: bool = False,
     min_cell_area_pixels: int = 15,
-) -> Tuple[np.ndarray, np.ndarray, int]:
+) -> tuple[np.ndarray, np.ndarray, int]:
     """Applies marker-controlled watershed to segment touching cell instances.
 
     Steps:

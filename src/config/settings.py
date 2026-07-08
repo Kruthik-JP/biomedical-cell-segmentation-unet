@@ -6,11 +6,11 @@ model training, instance segmentation inference, and deployment).
 """
 
 import os
-import sys
-import yaml
 from dataclasses import dataclass, field, fields, is_dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Optional
+
+import yaml
 
 # Load environment variables from .env file if present
 from dotenv import load_dotenv
@@ -137,12 +137,12 @@ class TrainingSettings:
     # Model dimensions / multitask parameters
     input_channels: int = 1  # 1 for grayscale/fluorescence
     num_classes: int = 3  # Semantic, boundary, distance
-    loss_weights: List[float] = field(
+    loss_weights: list[float] = field(
         default_factory=lambda: [1.0, 1.0, 0.5]  # [Semantic, Boundary, Distance]
     )
 
     # Logging and Tracking
-    mlflow_tracking_uri: Optional[str] = field(
+    mlflow_tracking_uri: str | None = field(
         default_factory=lambda: os.getenv("MLFLOW_TRACKING_URI")
     )
     mlflow_experiment_name: str = "cell-segmentation-unet"
@@ -221,7 +221,7 @@ class SystemSettings:
 
     random_seed: int = 42
     device: str = "cuda"  # 'cuda' or 'cpu'
-    cuda_visible_devices: Optional[str] = field(
+    cuda_visible_devices: str | None = field(
         default_factory=lambda: os.getenv("CUDA_VISIBLE_DEVICES")
     )
 
@@ -251,7 +251,7 @@ class AppSettings:
             os.environ["CUDA_VISIBLE_DEVICES"] = self.system.cuda_visible_devices
 
 
-def _update_dataclass_from_dict(target: Any, data: Dict[str, Any]) -> None:
+def _update_dataclass_from_dict(target: Any, data: dict[str, Any]) -> None:
     """Recursively updates dataclass fields from a dictionary, ensuring type casting.
 
     Args:
@@ -305,7 +305,7 @@ def _update_dataclass_from_dict(target: Any, data: Dict[str, Any]) -> None:
                 ) from e
 
 
-def load_settings(config_path: Optional[Union[str, Path]] = None) -> AppSettings:
+def load_settings(config_path: str | Path | None = None) -> AppSettings:
     """Initializes and returns the complete application settings object.
 
     Loads the default configuration, applies environment variables, and optionally
@@ -330,7 +330,7 @@ def load_settings(config_path: Optional[Union[str, Path]] = None) -> AppSettings
             raise ConfigurationError(f"Specified configuration file does not exist: {path}")
 
         try:
-            with open(path, "r", encoding="utf-8") as f:
+            with open(path, encoding="utf-8") as f:
                 overrides = yaml.safe_load(f)
         except Exception as e:
             raise ConfigurationError(

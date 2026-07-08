@@ -5,19 +5,19 @@ Ensures identical geometric transformations are applied to images and masks whil
 preserving label integers.
 """
 
+
 import albumentations as A
 from albumentations.pytorch import ToTensorV2
-from typing import Optional
 
 # Import settings and logging configurations
-from src.config.settings import load_settings, AppSettings
-from src.utils.logger import get_logger
+from src.config.settings import AppSettings, load_settings
 from src.utils.exceptions import ConfigurationError
+from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
 
-def get_training_augmentations(settings: Optional[AppSettings] = None) -> A.Compose:
+def get_training_augmentations(settings: AppSettings | None = None) -> A.Compose:
     """Builds the Albumentations augmentation pipeline for training.
 
     Applies spatial/geometric transformations (flips, rotations, elastic deforms) and
@@ -49,7 +49,7 @@ def get_training_augmentations(settings: Optional[AppSettings] = None) -> A.Comp
             # Flips
             A.HorizontalFlip(p=0.5),
             A.VerticalFlip(p=0.5),
-            
+
             # Rotations
             A.RandomRotate90(p=0.5),
             A.Rotate(limit=45, interpolation=1, border_mode=0, p=0.5),  # 1 is cv2.INTER_LINEAR for image, masks are handled automatically by nearest neighbor in Albumentations
@@ -88,7 +88,7 @@ def get_training_augmentations(settings: Optional[AppSettings] = None) -> A.Comp
     )
 
 
-def get_validation_augmentations(settings: Optional[AppSettings] = None) -> A.Compose:
+def get_validation_augmentations(settings: AppSettings | None = None) -> A.Compose:
     """Builds the Albumentations validation pipeline.
 
     Applies only deterministic resizing, normalization, and tensor conversion. No random
@@ -117,7 +117,7 @@ def get_validation_augmentations(settings: Optional[AppSettings] = None) -> A.Co
         [
             # Deterministic Resize to match model input dimensions
             A.Resize(height=tile_size, width=tile_size, p=1.0),
-            
+
             # Normalization and Tensor conversion
             A.Normalize(mean=(0.0,), std=(1.0,), max_pixel_value=255.0, p=1.0),
             ToTensorV2(p=1.0),

@@ -5,20 +5,19 @@ conversions, tensor conversion) that preserve mask integers and respect
 shape constraints.
 """
 
+
 import cv2
 import numpy as np
 import torch
-from typing import Any, Dict, Optional, Tuple, Union
 
 # Import settings, logger, constants, and exceptions
-from src.config.settings import load_settings, AppSettings
-from src.utils.logger import get_logger
-from src.utils.constants import NORM_MIN_VAL, NORM_MAX_VAL
+from src.utils.constants import NORM_MAX_VAL, NORM_MIN_VAL
 from src.utils.exceptions import (
     ImageDimensionError,
-    ImageNormalizationError,
     ImageFormatError,
+    ImageNormalizationError,
 )
+from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
@@ -31,7 +30,7 @@ class ResizeTransform:
     labels and distance-map markers.
     """
 
-    def __init__(self, target_size: Tuple[int, int]):
+    def __init__(self, target_size: tuple[int, int]):
         """Initializes the resize transform.
 
         Args:
@@ -39,7 +38,7 @@ class ResizeTransform:
         """
         self.target_size = target_size
 
-    def __call__(self, image: np.ndarray, mask: Optional[np.ndarray] = None) -> Tuple[np.ndarray, Optional[np.ndarray]]:
+    def __call__(self, image: np.ndarray, mask: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray | None]:
         """Applies resizing to input image and optional mask.
 
         Args:
@@ -182,7 +181,7 @@ class ToTensorTransform:
     Transposes axes from [H, W, C] to PyTorch standard [C, H, W] format.
     """
 
-    def __call__(self, image: np.ndarray, mask: Optional[np.ndarray] = None) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
+    def __call__(self, image: np.ndarray, mask: np.ndarray | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
         """Converts image and optional mask to PyTorch tensors.
 
         Args:

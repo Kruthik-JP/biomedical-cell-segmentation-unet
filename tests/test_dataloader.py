@@ -7,10 +7,12 @@ prevent index overlaps, maintain seeds, and raise custom errors on invalid confi
 import pytest
 import torch
 from torch.utils.data import DataLoader
+
 from src.config.settings import load_settings
+from src.data.dataloader import create_dataloaders_from_split
 from src.data.dataset import CellSegmentationDataset
-from src.data.dataloader import create_dataloaders_from_split, build_dataloader
 from src.utils.exceptions import DatasetError
+
 
 # Mock class to simulate an empty dataset
 class MockEmptyDataset(CellSegmentationDataset):
@@ -24,7 +26,7 @@ class MockEmptyDataset(CellSegmentationDataset):
 def test_dataloader_pipeline() -> None:
     """Tests dataloader creation, split sizes, overlap prevention, batch shapes, and datatypes."""
     settings = load_settings()
-    
+
     # Initialize the main dataset
     dataset = CellSegmentationDataset(settings=settings)
     dataset_size = len(dataset)

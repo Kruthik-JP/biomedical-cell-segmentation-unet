@@ -4,19 +4,19 @@ Implements a robust training loop with mixed precision (AMP), learning rate sche
 early stopping, checkpoint saving, metric tracking, and diagnostic logging hooks.
 """
 
-import os
 import json
+from typing import Any
+
 import torch
-import torch.nn as nn
+from torch import nn
+from torch.cuda.amp import GradScaler, autocast
 from torch.utils.data import DataLoader
-from torch.cuda.amp import autocast, GradScaler
 from tqdm import tqdm
-from typing import Dict, List, Any, Optional
 
 # Import configurations, logger, and exceptions
-from src.config.settings import load_settings, AppSettings
-from src.utils.logger import get_logger
+from src.config.settings import AppSettings, load_settings
 from src.utils.exceptions import TrainingError
+from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
@@ -35,8 +35,8 @@ class Trainer:
         val_loader: DataLoader,
         criterion: nn.Module,
         optimizer: torch.optim.Optimizer,
-        scheduler: Optional[Any] = None,
-        settings: Optional[AppSettings] = None,
+        scheduler: Any | None = None,
+        settings: AppSettings | None = None,
     ):
         """Initializes the training engine.
 
@@ -79,7 +79,7 @@ class Trainer:
         # Diagnostic states
         self.best_val_loss = float("inf")
         self.epochs_without_improvement = 0
-        self.history: Dict[str, List[float]] = {
+        self.history: dict[str, list[float]] = {
             "train_loss": [],
             "val_loss": [],
             "learning_rates": [],
@@ -90,7 +90,7 @@ class Trainer:
             f"AMP enabled: {self.use_amp}, Patience: {self.patience}, Max Epochs: {self.max_epochs}"
         )
 
-    def train(self) -> Dict[str, List[float]]:
+    def train(self) -> dict[str, list[float]]:
         """Executes the complete multi-epoch training loop.
 
         Runs training and validation cycles, updates learning rates, evaluates early
@@ -193,7 +193,7 @@ class Trainer:
 
             # Zero gradients, backpropagation, and step
             self.optimizer.zero_grad(set_to_none=True)
-            
+
             if self.use_amp:
                 self.scaler.scale(loss).backward()
                 self.scaler.step(self.optimizer)

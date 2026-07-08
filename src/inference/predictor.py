@@ -5,17 +5,18 @@ on single or batched images, apply threshold decisions, and measure execution du
 """
 
 import time
-import torch
-import numpy as np
 from pathlib import Path
-from typing import Dict, List, Optional, Union, Tuple, Any
+from typing import Any
+
+import numpy as np
+import torch
 
 # Import configurations, model, transforms, logger, and exceptions
-from src.config.settings import load_settings, AppSettings
+from src.config.settings import AppSettings, load_settings
 from src.models.unet import UNet
 from src.preprocessing.transforms import NormalizeTransform, ToTensorTransform
-from src.utils.logger import get_logger
 from src.utils.exceptions import InferenceError, ModelCheckpointError
+from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
@@ -25,8 +26,8 @@ class CellPredictor:
 
     def __init__(
         self,
-        checkpoint_path: Optional[Union[str, Path]] = None,
-        settings: Optional[AppSettings] = None,
+        checkpoint_path: str | Path | None = None,
+        settings: AppSettings | None = None,
     ):
         """Initializes the predictor, loading model weights onto active hardware.
 
@@ -94,7 +95,7 @@ class CellPredictor:
         try:
             logger.info(f"Loading checkpoint weights from: {path} onto {self.device}")
             checkpoint = torch.load(path, map_location=self.device)
-            
+
             # Extract state dict
             if "model_state_dict" in checkpoint:
                 state_dict = checkpoint["model_state_dict"]
@@ -119,7 +120,7 @@ class CellPredictor:
             ) from e
 
     @torch.no_grad()
-    def predict_image(self, image: np.ndarray) -> Dict[str, Any]:
+    def predict_image(self, image: np.ndarray) -> dict[str, Any]:
         """Runs segmentation and distance map inference on a single image.
 
         Args:
@@ -147,7 +148,7 @@ class CellPredictor:
             # 2. Preprocess: Normalize and convert to PyTorch Tensor
             norm_img = self.normalizer(image)
             img_tensor, _ = self.to_tensor(norm_img)  # Outputs shape [C, H, W]
-            
+
             # Add batch dimension: [1, C, H, W]
             img_tensor = img_tensor.unsqueeze(0).to(self.device)
 
@@ -187,7 +188,7 @@ class CellPredictor:
         }
 
     @torch.no_grad()
-    def predict_batch(self, images: List[np.ndarray]) -> List[Dict[str, Any]]:
+    def predict_batch(self, images: list[np.ndarray]) -> list[dict[str, Any]]:
         """Runs batched segmentation inference on a list of images.
 
         Args:
@@ -203,14 +204,14 @@ class CellPredictor:
             return []
 
         start_time = time.perf_counter()
-        batch_tensors: List[torch.Tensor] = []
+        batch_tensors: list[torch.Tensor] = []
 
         try:
             # 1. Preprocess each image and stack them
             for idx, img in enumerate(images):
                 if len(img.shape) == 2:
                     img = np.expand_dims(img, axis=-1)
-                
+
                 norm_img = self.normalizer(img)
                 img_tensor, _ = self.to_tensor(norm_img)
                 batch_tensors.append(img_tensor)
@@ -235,10 +236,10 @@ class CellPredictor:
         per_image_ms = elapsed_total_ms / len(images)
 
         # 3. Unpack batch predictions
-        resultsList: List[Dict[str, Any]] = []
+        resultsList: list[dict[str, Any]] = []
         for idx in range(len(images)):
             preds = batch_preds[idx]
-            
+
             semantic_prob = preds[0]
             boundary_prob = preds[1]
             distance_map = preds[2]

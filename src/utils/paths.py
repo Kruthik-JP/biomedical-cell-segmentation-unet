@@ -6,18 +6,16 @@ with AppSettings to resolve root paths.
 """
 
 from datetime import datetime
-import os
 from pathlib import Path
-from typing import Optional, Union
 
 # Import settings and logger configurations
-from src.config.settings import load_settings, AppSettings
+from src.config.settings import AppSettings, load_settings
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
 
-def get_paths(settings: Optional[AppSettings] = None) -> AppSettings:
+def get_paths(settings: AppSettings | None = None) -> AppSettings:
     """Helper to retrieve the configured app settings wrapper.
 
     Args:
@@ -31,7 +29,7 @@ def get_paths(settings: Optional[AppSettings] = None) -> AppSettings:
     return settings
 
 
-def get_raw_data_dir(settings: Optional[AppSettings] = None) -> Path:
+def get_raw_data_dir(settings: AppSettings | None = None) -> Path:
     """Retrieves the absolute path to the raw dataset directory.
 
     Args:
@@ -43,7 +41,7 @@ def get_raw_data_dir(settings: Optional[AppSettings] = None) -> Path:
     return get_paths(settings).paths.raw_data_dir
 
 
-def get_processed_data_dir(settings: Optional[AppSettings] = None) -> Path:
+def get_processed_data_dir(settings: AppSettings | None = None) -> Path:
     """Retrieves the absolute path to the processed targets directory.
 
     Args:
@@ -55,7 +53,7 @@ def get_processed_data_dir(settings: Optional[AppSettings] = None) -> Path:
     return get_paths(settings).paths.processed_data_dir
 
 
-def get_checkpoint_dir(settings: Optional[AppSettings] = None) -> Path:
+def get_checkpoint_dir(settings: AppSettings | None = None) -> Path:
     """Retrieves the absolute path to the model checkpoints directory.
 
     Args:
@@ -67,7 +65,7 @@ def get_checkpoint_dir(settings: Optional[AppSettings] = None) -> Path:
     return get_paths(settings).paths.checkpoint_dir
 
 
-def get_outputs_dir(settings: Optional[AppSettings] = None) -> Path:
+def get_outputs_dir(settings: AppSettings | None = None) -> Path:
     """Retrieves the absolute path to the outputs directory.
 
     Args:
@@ -79,7 +77,7 @@ def get_outputs_dir(settings: Optional[AppSettings] = None) -> Path:
     return get_paths(settings).paths.outputs_dir
 
 
-def get_predictions_dir(settings: Optional[AppSettings] = None) -> Path:
+def get_predictions_dir(settings: AppSettings | None = None) -> Path:
     """Retrieves the absolute path to the inference predictions directory.
 
     Args:
@@ -91,7 +89,7 @@ def get_predictions_dir(settings: Optional[AppSettings] = None) -> Path:
     return get_paths(settings).paths.predictions_dir
 
 
-def get_evaluation_dir(settings: Optional[AppSettings] = None) -> Path:
+def get_evaluation_dir(settings: AppSettings | None = None) -> Path:
     """Retrieves the absolute path to the evaluation metrics directory.
 
     Args:
@@ -103,7 +101,7 @@ def get_evaluation_dir(settings: Optional[AppSettings] = None) -> Path:
     return get_paths(settings).paths.evaluation_dir
 
 
-def get_logs_dir(settings: Optional[AppSettings] = None) -> Path:
+def get_logs_dir(settings: AppSettings | None = None) -> Path:
     """Retrieves the absolute path to the runtime logs directory.
 
     Args:
@@ -126,7 +124,7 @@ def generate_run_id() -> str:
 
 def create_experiment_folder(
     experiment_name: str = "default_exp",
-    settings: Optional[AppSettings] = None
+    settings: AppSettings | None = None
 ) -> Path:
     """Creates a new unique, timestamped experiment folder under outputs.
 
@@ -162,7 +160,7 @@ def create_experiment_folder(
         raise
 
 
-def validate_file(path: Union[str, Path]) -> Path:
+def validate_file(path: str | Path) -> Path:
     """Validates that a file path exists and is an actual file.
 
     Args:
@@ -184,7 +182,7 @@ def validate_file(path: Union[str, Path]) -> Path:
 
 
 def validate_directory(
-    path: Union[str, Path],
+    path: str | Path,
     create_if_missing: bool = False
 ) -> Path:
     """Validates that a directory exists, with option to create it.
@@ -204,10 +202,9 @@ def validate_directory(
     if resolved_path.exists():
         if not resolved_path.is_dir():
             raise NotADirectoryError(f"Target path is a file, not a directory: {resolved_path}")
+    elif create_if_missing:
+        resolved_path.mkdir(parents=True, exist_ok=True)
+        logger.info(f"Created missing directory: {resolved_path}")
     else:
-        if create_if_missing:
-            resolved_path.mkdir(parents=True, exist_ok=True)
-            logger.info(f"Created missing directory: {resolved_path}")
-        else:
-            raise FileNotFoundError(f"Directory not found: {resolved_path}")
+        raise FileNotFoundError(f"Directory not found: {resolved_path}")
     return resolved_path

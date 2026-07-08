@@ -4,16 +4,15 @@ Provides helper functions to build train, validation, and test loaders, with sup
 for reproducible dataset splitting and multi-threaded background prefetching.
 """
 
+
 import torch
-from torch.utils.data import DataLoader, random_split, Subset
-from pathlib import Path
-from typing import Dict, Optional, Tuple, Union
+from torch.utils.data import DataLoader, Subset, random_split
 
 # Import settings, logger, dataset, and exceptions
-from src.config.settings import load_settings, AppSettings
-from src.utils.logger import get_logger
+from src.config.settings import AppSettings, load_settings
 from src.data.dataset import CellSegmentationDataset
 from src.utils.exceptions import DatasetError
+from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
@@ -23,11 +22,11 @@ def create_dataloaders_from_split(
     train_ratio: float = 0.8,
     val_ratio: float = 0.1,
     test_ratio: float = 0.1,
-    settings: Optional[AppSettings] = None,
-    batch_size: Optional[int] = None,
-    num_workers: Optional[int] = None,
-    pin_memory: Optional[bool] = None,
-) -> Tuple[DataLoader, DataLoader, DataLoader]:
+    settings: AppSettings | None = None,
+    batch_size: int | None = None,
+    num_workers: int | None = None,
+    pin_memory: bool | None = None,
+) -> tuple[DataLoader, DataLoader, DataLoader]:
     """Dynamically splits a single dataset into train, validation, and test loaders.
 
     Splits the dataset using a seeded generator to guarantee that sample allocations
@@ -73,7 +72,7 @@ def create_dataloaders_from_split(
 
     # Reproducible seed generator
     generator = torch.Generator().manual_seed(settings.system.random_seed)
-    
+
     try:
         train_set, val_set, test_set = random_split(
             dataset, [train_size, val_size, test_size], generator=generator
@@ -111,12 +110,12 @@ def create_dataloaders_from_split(
 
 
 def build_dataloader(
-    dataset: Union[CellSegmentationDataset, Subset],
+    dataset: CellSegmentationDataset | Subset,
     shuffle: bool,
-    settings: Optional[AppSettings] = None,
-    batch_size: Optional[int] = None,
-    num_workers: Optional[int] = None,
-    pin_memory: Optional[bool] = None,
+    settings: AppSettings | None = None,
+    batch_size: int | None = None,
+    num_workers: int | None = None,
+    pin_memory: bool | None = None,
 ) -> DataLoader:
     """Builds a single configured PyTorch DataLoader instance.
 

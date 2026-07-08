@@ -4,14 +4,14 @@ Implements batch-wise, channel-wise, numerically stable metrics for classificati
 targets (Dice, IoU, Precision, Recall, F1, Accuracy) and regression targets (MSE, MAE).
 """
 
+
 import torch
 import torch.nn.functional as F
-from typing import Dict, List, Optional
 
 # Import configuration and exceptions
-from src.config.settings import load_settings, AppSettings
-from src.utils.logger import get_logger
+from src.config.settings import AppSettings, load_settings
 from src.utils.exceptions import MetricCalculationError
+from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
@@ -21,7 +21,7 @@ def compute_pixel_metrics(
     targets: torch.Tensor,
     threshold: float = 0.5,
     smooth: float = 1e-6,
-) -> Dict[str, torch.Tensor]:
+) -> dict[str, torch.Tensor]:
     """Computes basic classification metrics (TP, FP, FN, TN, Dice, IoU, etc.) for binary inputs.
 
     Handles batch-wise flat tensors, calculating parameters stably.
@@ -68,8 +68,8 @@ def compute_pixel_metrics(
 def evaluate_predictions(
     logits: torch.Tensor,
     targets: torch.Tensor,
-    settings: Optional[AppSettings] = None,
-) -> Dict[str, float]:
+    settings: AppSettings | None = None,
+) -> dict[str, float]:
     """Evaluates multi-task predictions against ground truth maps.
 
     Computes semantic overlap (Dice, IoU, accuracy) on Channel 0, boundary overlap
@@ -96,7 +96,7 @@ def evaluate_predictions(
 
     # Apply sigmoid to logits to map predictions to [0.0, 1.0] range
     probs = torch.sigmoid(logits)
-    metrics_dict: Dict[str, float] = {}
+    metrics_dict: dict[str, float] = {}
 
     try:
         # Channel 0: Semantic Nucleus Mask (Classification)
